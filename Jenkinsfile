@@ -1,5 +1,5 @@
-```groovy
 pipeline {
+
     agent any
 
     tools {
@@ -13,6 +13,7 @@ pipeline {
     }
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
@@ -35,6 +36,7 @@ pipeline {
             steps {
                 sh 'npm run test:ci'
             }
+
             post {
                 always {
                     junit testResults: 'reports/junit/junit.xml'
@@ -54,15 +56,19 @@ pipeline {
                     tar -czf node-demo-${BUILD_NUMBER}.tar.gz \
                         dist package.json package-lock.json
                 '''
+
                 archiveArtifacts artifacts: "node-demo-${BUILD_NUMBER}.tar.gz"
             }
         }
 
         stage('Deploy') {
+
             when {
-                branch 'main'
+                branch 'master'
             }
+
             steps {
+
                 sh '''
                     set -e
 
@@ -76,17 +82,23 @@ pipeline {
                     mkdir -p "$RELEASE_DIR"
 
                     ARTIFACT="node-demo-${BUILD_NUMBER}.tar.gz"
+
                     tar -xzf "$ARTIFACT" -C "$RELEASE_DIR"
 
                     cd "$RELEASE_DIR"
+
                     npm ci --omit=dev
 
                     if [ -f "$DEPLOY_ROOT/app.pid" ]; then
+
                         OLD_PID=$(cat "$DEPLOY_ROOT/app.pid" || true)
 
                         if [ -n "$OLD_PID" ] && kill -0 "$OLD_PID" 2>/dev/null; then
+
                             echo "Stopping old application: $OLD_PID"
+
                             kill "$OLD_PID" || true
+
                             sleep 2
                         fi
                     fi
@@ -110,9 +122,11 @@ pipeline {
         }
 
         stage('Smoke Test') {
+
             when {
-                branch 'main'
+                branch 'master'
             }
+
             steps {
                 sh '''
                     sleep 2
@@ -123,6 +137,7 @@ pipeline {
     }
 
     post {
+
         success {
             echo 'PIPELINE SUCCESSFUL'
         }
@@ -132,4 +147,3 @@ pipeline {
         }
     }
 }
-```
